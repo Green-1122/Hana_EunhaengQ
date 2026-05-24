@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: banking_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: banking_system
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - banking_network
+
+  backend:
+    build:
+      context: ./backend
+    container_name: banking_backend
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_NAME: banking_system
+      DB_PORT: 3306
+      PORT: 5000
+      JWT_SECRET: your_jwt_secret_key
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mysql
+    networks:
+      - banking_network
+    command: npm run dev
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: banking_frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:5000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - banking_network
+    command: npm start
+
+volumes:
+  mysql_data:
+
+networks:
+  banking_network:
+    driver: bridge
